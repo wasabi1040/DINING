@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다이닝 & BBQ 예약 관리</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F2F0EB;
+  --surface: #FFFFFF;
+  --border: #DDD9D2;
+  --border-light: #EEEBE6;
+  --text: #1C1B18;
+  --text-2: #6B6660;
+  --text-3: #A09C97;
+  --dining: #1B4D3E;
+  --dining-bg: #EAF2EE;
+  --dining-mid: #C2DDD2;
+  --bbq: #9B3A0E;
+  --bbq-bg: #FDF0EA;
+  --bbq-mid: #F2CAAF;
+  --warn: #D97706;
+  --warn-bg: #FFFBEB;
+  --info: #1D6FA4;
+  --info-bg: #EBF4FB;
+  --done: #6B7280;
+  --done-bg: #F3F4F6;
+  --r: 8px;
+  --r-sm: 5px;
+  --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Apple SD Gothic Neo', 'Pretendard', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  height: 50px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  flex-shrink: 0;
+  box-shadow: var(--shadow);
+  z-index: 10;
+}
+.topbar-brand {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--dining);
+  display: flex; align-items: center; gap: 8px;
+}
+.topbar-right {
+  display: flex; align-items: center; gap: 16px;
+  font-size: 12px; color: var(--text-2);
+}
+.live-pill {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--dining-bg); color: var(--dining);
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 11px; font-weight: 700;
+}
+.live-dot { width: 6px; height: 6px; background: var(--dining); border-radius: 50%;
+  animation: blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ─── DATE TOOLBAR ─── */
+.datebar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 18px;
+  flex-shrink: 0;
+}
+.datebar-label { font-size: 11px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.date-input {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  outline: none;
+  cursor: pointer;
+}
+.date-input:focus { border-color: var(--dining); }
+.view-toggle { display: flex; gap: 3px; margin-left: 4px; }
+.vt-btn {
+  padding: 4px 12px; border-radius: 5px;
+  border: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; cursor: pointer;
+  background: transparent; color: var(--text-2);
+  transition: all .15s;
+}
+.vt-btn.active { background: var(--dining); border-color: var(--dining); color: #fff; }
+.vt-btn:hover:not(.active) { background: var(--bg); }
+.datebar-sep { flex: 1; }
+.clock-display { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* ─── MAIN 3-PANEL ─── */
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px 220px 1fr;
+  gap: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ─── PANEL BASE ─── */
+.panel {
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+.panel:last-child { border-right: none; }
+
+.panel-head {
+  padding: 10px 14px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-title {
+  font-size: 12px; font-weight: 800;
+  letter-spacing: .3px;
+  display: flex; align-items: center; gap: 7px;
+}
+.pt-dot { width: 8px; height: 8px; border-radius: 50%; }
+.pt-dining { background: var(--dining); }
+.pt-bbq { background: var(--bbq); }
+.pt-rsv { background: var(--info); }
+
+.panel-sub {
+  font-size: 10px; color: var(--text-3); margin-top: 2px;
+}
+
+.panel-body {
+  flex: 1; overflow-y: auto; padding: 10px;
+  background: var(--bg);
+}
+.panel-body::-webkit-scrollbar { width: 4px; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ─── TABLE BUTTONS ─── */
+.section-label {
+  font-size: 10px; font-weight: 700; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .5px;
+  padding: 0 2px 5px;
+  margin-top: 6px;
+}
+.section-label:first-child { margin-top: 0; }
+
+.table-btn-grid {
+  display: flex; flex-direction: column; gap: 5px;
+}
+
+.tbl-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all .15s;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.tbl-btn:hover { box-shadow: var(--shadow-lg); transform: translateX(2px); }
+.tbl-btn.selected.dining-sel { background: var(--dining); border-color: var(--dining); color: #fff; }
+.tbl-btn.selected.bbq-sel { background: var(--bbq); border-color: var(--bbq); color: #fff; }
+
+.tbl-name { font-size: 13px; font-weight: 700; }
+.tbl-count {
+  font-size: 10px; font-weight: 600; padding: 2px 7px;
+  border-radius: 20px; flex-shrink: 0;
+}
+.dining-sel .tbl-count { background: rgba(255,255,255,.25); color: #fff; }
+.tbl-btn:not(.selected) .tbl-count { background: var(--dining-bg); color: var(--dining); }
+.tbl-btn.bbq-btn:not(.selected) .tbl-count { background: var(--bbq-bg); color: var(--bbq); }
+
+.tbl-status-dot {
+  width: 7px; height: 7px; border-radius: 50; flex-shrink: 0;
+  margin-left: 6px;
+}
+.dot-busy { background: #EF4444; border-radius: 50%; }
+.dot-free { background: #10B981; border-radius: 50%; }
+.dot-partial { background: var(--warn); border-radius: 50%; }
+
+/* ─── RIGHT: RESERVATION PANEL ─── */
+.rsv-panel { background: var(--surface); }
+
+/* TOP of right panel */
+.rsv-head {
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.rsv-head-top {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.rsv-title { font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+.rsv-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+.rsv-filter-row {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px;
+  flex-wrap: wrap;
+}
+.rsv-filter-chip {
+  padding: 3px 10px; border-radius: 20px;
+  border: 1px solid var(--border);
+  font-size: 11px; cursor: pointer; background: var(--bg);
+  color: var(--text-2); font-weight: 500;
+  transition: all .15s;
+}
+.rsv-filter-chip.on { background: var(--info); border-color: var(--info); color: #fff; font-weight: 700; }
+
+/* ─── VIEW MODES ─── */
+.view-area { flex: 1; overflow-y: auto; background: var(--bg); }
+.view-area::-webkit-scrollbar { width: 4px; }
+.view-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* DAY VIEW */
+.day-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+
+.rsv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: box-shadow .15s, transform .15s;
+  border-left: 3px solid transparent;
+}
+.rsv-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.rsv-card.dining-card { border-left-color: var(--dining); }
+.rsv-card.bbq-card { border-left-color: var(--bbq); }
+.rsv-card.status-done { opacity: .6; }
+
+.rc-top {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 7px;
+}
+.rc-time { font-size: 15px; font-weight: 800; color: var(--text); }
+.rc-status {
+  font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+}
+.s-confirmed { background: var(--dining-bg); color: var(--dining); border: 1px solid var(--dining-mid); }
+.s-seated { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
+.s-done { background: var(--done-bg); color: var(--done); border: 1px solid #D1D5DB; }
+.s-walkin { background: var(--info-bg); color: var(--info); border: 1px solid #7DD3FC; }
+.s-waiting { background: var(--bbq-bg); color: var(--bbq); border: 1px solid var(--bbq-mid); }
+.s-delivery { background: #EDE9FE; color: #5B21B6; border: 1px solid #C4B5FD; }
+
+.rc-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+
+.rc-meta {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;
+}
+.rc-tag {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--text-2);
+  background: var(--bg); border-radius: 4px;
+  padding: 2px 7px; border: 1px solid var(--border-light);
+}
+.rc-tag.warn { background: var(--warn-bg); color: var(--warn); border-color: #FCD34D; }
+.rc-tag.info { background: var(--info-bg); color: var(--info); border-color: #7DD3FC; }
+.rc-tag.special { background: #FDF4FF; color: #7C3AED; border-color: #E9D5FF; }
+
+.rc-menu {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-light);
+  font-size: 11px; color: var(--text-2);
+  line-height: 1.6;
+}
+.rc-menu-label { font-weight: 700; color: var(--text-3); font-size: 10px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
+
+/* ─── WEEK VIEW ─── */
+.week-grid-wrap { padding: 10px 12px 6px; overflow-x: auto; }
+.week-grid {
+  display: grid;
+  grid-template-columns: 52px repeat(7, 1fr);
+  min-width: 560px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--surface);
+}
+.wg-col-head {
+  padding: 7px 4px;
+  text-align: center;
+  font-size: 11px; font-weight: 700;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #FAFAF8;
+  color: var(--text-2);
+}
+.wg-col-head.today { background: var(--dining-bg); color: var(--dining); }
+.wg-col-head:last-child { border-right: none; }
+.wg-time {
+  padding: 5px 6px;
+  text-align: right; font-size: 10px;
+  color: var(--text-3);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #FAFAF8;
+  display: flex; align-items: center; justify-content: flex-end;
+}
+.wg-cell {
+  padding: 3px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  min-height: 44px;
+}
+.wg-cell:last-child { border-right: none; }
+.wg-cell.today { background: #FAFFF8; }
+.wg-event {
+  border-radius: 3px; padding: 2px 5px;
+  font-size: 10px; font-weight: 600;
+  margin-bottom: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+  user-select: none;
+}
+.wg-event:hover { opacity: .8; transform: scale(1.03); }
+.wg-event.selected-ev { outline: 2px solid #333; outline-offset: 1px; }
+.we-d { background: var(--dining-bg); color: var(--dining); }
+.we-b { background: var(--bbq-bg); color: var(--bbq); }
+.we-warn { background: #FEF3C7; color: var(--warn); cursor: default; }
+
+/* ─── WEEK DETAIL PANEL ─── */
+.week-detail-wrap {
+  padding: 0 12px 12px;
+  display: none;
+}
+.week-detail-wrap.open { display: block; }
+.week-detail-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--r) var(--r) 0 0;
+  font-size: 12px;
+}
+.wdh-title {
+  font-weight: 800; display: flex; align-items: center; gap: 8px;
+}
+.wdh-badge {
+  font-size: 10px; font-weight: 700;
+  padding: 2px 9px; border-radius: 20px;
+}
+.wdh-close {
+  background: none; border: none;
+  font-size: 15px; color: var(--text-3);
+  cursor: pointer; line-height: 1;
+  padding: 2px 6px; border-radius: 4px;
+}
+.wdh-close:hover { background: var(--bg); color: var(--text); }
+.week-detail-list {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0 0 var(--r) var(--r);
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.week-detail-list::-webkit-scrollbar { width: 4px; }
+.week-detail-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ─── MONTH VIEW ─── */
+.month-wrap { padding: 10px 12px; }
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--surface);
+}
+.mg-head {
+  padding: 6px; text-align: center;
+  font-size: 10px; font-weight: 700;
+  color: var(--text-3); background: #FAFAF8;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase; letter-spacing: .4px;
+}
+.mg-head:last-child { border-right: none; }
+.mg-cell {
+  padding: 5px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  min-height: 60px; cursor: pointer;
+  transition: background .1s;
+}
+.mg-cell:last-child { border-right: none; }
+.mg-cell:hover { background: var(--bg); }
+.mg-cell.today { background: var(--dining-bg); }
+.mg-cell.other-month { opacity: .35; }
+.mg-day { font-size: 11px; font-weight: 700; color: var(--text-2); margin-bottom: 3px; }
+.mg-cell.today .mg-day { color: var(--dining); }
+.mg-dot-row { display: flex; gap: 2px; flex-wrap: wrap; }
+.mg-dot {
+  font-size: 9px; font-weight: 700;
+  padding: 1px 4px; border-radius: 3px;
+}
+.md-d { background: var(--dining-bg); color: var(--dining); }
+.md-b { background: var(--bbq-bg); color: var(--bbq); }
+.md-warn { background: #FEF3C7; color: var(--warn); }
+
+/* ─── EMPTY STATE ─── */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 60px 20px; color: var(--text-3); text-align: center; gap: 10px;
+}
+.empty-icon { font-size: 36px; opacity: .4; }
+.empty-text { font-size: 13px; line-height: 1.6; }
+
+/* ─── SCROLLBAR ─── */
+.panel-body::-webkit-scrollbar { width: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">🍽 리조트 다이닝 & BBQ 관리 시스템</div>
+  <div class="topbar-right">
+    <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+    <span id="clock">--:--:--</span>
+    <span style="color:var(--border)">|</span>
+    <span>관리자 · 홍길동</span>
+  </div>
+</div>
+
+<!-- DATE TOOLBAR -->
+<div class="datebar">
+  <span class="datebar-label">조회</span>
+  <input type="date" class="date-input" id="date-pick" onchange="onDateChange()">
+  <div class="view-toggle">
+    <button class="vt-btn active" id="btn-day"   onclick="switchView('day')">일간</button>
+    <button class="vt-btn"        id="btn-week"  onclick="switchView('week')">주간</button>
+    <button class="vt-btn"        id="btn-month" onclick="switchView('month')">월간</button>
+  </div>
+  <div class="datebar-sep"></div>
+  <span class="clock-display" id="date-display">--</span>
+</div>
+
+<!-- MAIN 3-PANEL -->
+<div class="main">
+
+  <!-- ═══ PANEL 1: DINING ═══ -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><span class="pt-dot pt-dining"></span>다이닝</div>
+      <div class="panel-sub">테이블 선택 → 예약현황 조회</div>
+    </div>
+    <div class="panel-body">
+      <div class="section-label">파우더룸 (PDR)</div>
+      <div class="table-btn-grid" id="dining-btns">
+        <button class="tbl-btn dining-btn" onclick="selectTable('dining','pdr1','PDR 1')">
+          <span class="tbl-name">PDR 1</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-pdr1">3건</span>
+            <span class="tbl-status-dot dot-busy"></span>
+          </span>
+        </button>
+        <button class="tbl-btn dining-btn" onclick="selectTable('dining','pdr2','PDR 2')">
+          <span class="tbl-name">PDR 2</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-pdr2">2건</span>
+            <span class="tbl-status-dot dot-partial"></span>
+          </span>
+        </button>
+        <button class="tbl-btn dining-btn" onclick="selectTable('dining','pdr3','PDR 3')">
+          <span class="tbl-name">PDR 3</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-pdr3">1건</span>
+            <span class="tbl-status-dot dot-free"></span>
+          </span>
+        </button>
+        <button class="tbl-btn dining-btn" onclick="selectTable('dining','pdr4','PDR 4')">
+          <span class="tbl-name">PDR 4</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-pdr4">4건</span>
+            <span class="tbl-status-dot dot-busy"></span>
+          </span>
+        </button>
+        <button class="tbl-btn dining-btn" onclick="selectTable('dining','pdr5','PDR 5')">
+          <span class="tbl-name">PDR 5</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-pdr5">2건</span>
+            <span class="tbl-status-dot dot-partial"></span>
+          </span>
+        </button>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">철판 다이닝</div>
+      <div class="table-btn-grid">
+        <button class="tbl-btn dining-btn" onclick="selectTable('dining','teppan','테판')">
+          <span class="tbl-name">테판</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-teppan">3건</span>
+            <span class="tbl-status-dot dot-busy"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 2: BBQ ═══ -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><span class="pt-dot pt-bbq"></span>BBQ 배달</div>
+      <div class="panel-sub">구역 선택 → 예약현황 조회</div>
+    </div>
+    <div class="panel-body">
+      <div class="section-label">BBQ 구역</div>
+      <div class="table-btn-grid" id="bbq-btns">
+        <button class="tbl-btn bbq-btn" onclick="selectTable('bbq','bbq-a','BBQ A구역')">
+          <span class="tbl-name">A 구역</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-bbqa">5건</span>
+            <span class="tbl-status-dot dot-busy"></span>
+          </span>
+        </button>
+        <button class="tbl-btn bbq-btn" onclick="selectTable('bbq','bbq-b','BBQ B구역')">
+          <span class="tbl-name">B 구역</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-bbqb">3건</span>
+            <span class="tbl-status-dot dot-partial"></span>
+          </span>
+        </button>
+        <button class="tbl-btn bbq-btn" onclick="selectTable('bbq','bbq-c','BBQ C구역')">
+          <span class="tbl-name">C 구역</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-bbqc">2건</span>
+            <span class="tbl-status-dot dot-free"></span>
+          </span>
+        </button>
+        <button class="tbl-btn bbq-btn" onclick="selectTable('bbq','bbq-d','BBQ D구역')">
+          <span class="tbl-name">D 구역</span>
+          <span style="display:flex;align-items:center;gap:5px;">
+            <span class="tbl-count" id="cnt-bbqd">4건</span>
+            <span class="tbl-status-dot dot-busy"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 3: 예약현황 ═══ -->
+  <div class="panel rsv-panel">
+    <div class="rsv-head">
+      <div class="rsv-head-top">
+        <div class="rsv-title">
+          <span class="pt-dot pt-rsv"></span>
+          <span id="rsv-title-text">예약현황</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="openAddModal()" style="padding:4px 10px;border-radius:5px;border:1px solid var(--border);background:var(--surface);font-size:11px;font-weight:600;cursor:pointer;color:var(--text-2);">＋ 예약 추가</button>
+        </div>
+      </div>
+      <div class="rsv-sub" id="rsv-sub-text">좌측에서 테이블 또는 BBQ 구역을 선택하세요</div>
+      <div class="rsv-filter-row" id="rsv-filter-row" style="display:none;">
+        <span style="font-size:10px;color:var(--text-3);font-weight:600;">필터</span>
+        <button class="rsv-filter-chip on" onclick="toggleFilter(this,'전체')">전체</button>
+        <button class="rsv-filter-chip" onclick="toggleFilter(this,'예약확정')">예약확정</button>
+        <button class="rsv-filter-chip" onclick="toggleFilter(this,'착석중')">착석중</button>
+        <button class="rsv-filter-chip" onclick="toggleFilter(this,'완료')">완료</button>
+        <button class="rsv-filter-chip" onclick="toggleFilter(this,'워크인')">워크인</button>
+      </div>
+    </div>
+
+    <div class="view-area" id="view-area">
+      <!-- DAY VIEW -->
+      <div id="view-day" style="display:block;">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">📋</div>
+          <div class="empty-text">좌측 패널에서 테이블 또는<br>BBQ 구역을 선택하면<br>예약 목록이 표시됩니다.</div>
+        </div>
+        <div class="day-list" id="day-list" style="display:none;"></div>
+      </div>
+
+      <!-- WEEK VIEW -->
+      <div id="view-week" style="display:none;">
+        <div class="week-grid-wrap">
+          <div class="week-grid" id="week-grid"></div>
+        </div>
+        <!-- 주간 클릭 시 하단 상세 -->
+        <div class="week-detail-wrap" id="week-detail-wrap">
+          <div class="week-detail-header">
+            <div class="wdh-title">
+              <span id="wdh-icon">📋</span>
+              <span id="wdh-title-text">예약 상세</span>
+              <span class="wdh-badge" id="wdh-badge">--</span>
+            </div>
+            <button class="wdh-close" onclick="closeWeekDetail()" title="닫기">✕</button>
+          </div>
+          <div class="week-detail-list" id="week-detail-list"></div>
+        </div>
+      </div>
+
+      <!-- MONTH VIEW -->
+      <div id="view-month" style="display:none;">
+        <div class="month-wrap">
+          <div class="month-grid" id="month-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ─── ADD MODAL ─── -->
+<div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:24px;width:400px;box-shadow:0 20px 60px rgba(0,0,0,.2);position:relative;">
+    <button onclick="closeModal()" style="position:absolute;top:14px;right:14px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--text-2);">✕</button>
+    <div style="font-size:16px;font-weight:800;margin-bottom:16px;">예약 추가</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;">구분</div>
+        <select style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:13px;background:var(--bg);">
+          <option>다이닝 - PDR 1</option>
+          <option>다이닝 - PDR 2</option>
+          <option>다이닝 - 테판</option>
+          <option>BBQ - A구역</option>
+          <option>BBQ - B구역</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;">예약 일시</div>
+        <input type="datetime-local" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:13px;background:var(--bg);">
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;">예약자명</div>
+        <input type="text" placeholder="예: 홍길동" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:13px;background:var(--bg);">
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;">인원</div>
+        <select style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:13px;background:var(--bg);">
+          <option>1인</option><option selected>2인</option><option>3인</option><option>4인</option><option>5인</option><option>6인</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;">특이사항</div>
+        <input type="text" placeholder="예: 생일, 알레르기(갑각류) 등" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:13px;background:var(--bg);">
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;">예약 메뉴</div>
+        <input type="text" placeholder="예: 한우 스테이크 세트 × 2" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:5px;font-size:13px;background:var(--bg);">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button onclick="closeModal()" style="flex:1;padding:9px;border:1px solid var(--border);border-radius:6px;background:transparent;font-size:13px;cursor:pointer;color:var(--text-2);">취소</button>
+        <button onclick="closeModal()" style="flex:2;padding:9px;border:none;border-radius:6px;background:var(--dining);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────
+const DATA = {
+  'pdr1': [
+    { time:'09:00', name:'김민준', guests:2, status:'done', type:'dining',
+      tags:[{icon:'🕐',text:'30분 체류'},{icon:'🎂',text:'생일',cls:'special'}],
+      menu:'한우 안심 스테이크 × 2, 제철 샐러드 × 2, 와인(레드) × 1' },
+    { time:'11:30', name:'이수연', guests:4, status:'seated', type:'dining',
+      tags:[{icon:'👤',text:'4인'},{icon:'🚨',text:'갑각류 알레르기',cls:'warn'},{icon:'📋',text:'코스 예약'}],
+      menu:'런치 코스 A × 4, 스파클링 × 1' },
+    { time:'13:00', name:'박지호', guests:2, status:'confirmed', type:'dining',
+      tags:[{icon:'👤',text:'2인'},{icon:'💍',text:'기념일',cls:'special'}],
+      menu:'시그니처 코스 B × 2, 샴페인 × 1' },
+  ],
+  'pdr2': [
+    { time:'10:00', name:'최영우', guests:3, status:'done', type:'dining',
+      tags:[{icon:'👤',text:'3인'}],
+      menu:'브런치 세트 × 3, 에스프레소 × 3' },
+    { time:'14:00', name:'정다영', guests:2, status:'confirmed', type:'dining',
+      tags:[{icon:'👤',text:'2인'},{icon:'🌿',text:'채식 요청',cls:'info'}],
+      menu:'채식 코스 × 2, 와인(화이트) × 1' },
+  ],
+  'pdr3': [
+    { time:'12:00', name:'윤재원', guests:5, status:'seated', type:'dining',
+      tags:[{icon:'👤',text:'5인'},{icon:'🎊',text:'돌잔치',cls:'special'}],
+      menu:'한상 풀코스 × 5, 전통주 × 2' },
+  ],
+  'pdr4': [
+    { time:'08:00', name:'강민호', guests:2, status:'done', type:'dining',
+      tags:[{icon:'👤',text:'2인'}],
+      menu:'조식 세트 A × 2' },
+    { time:'12:30', name:'송지은', guests:2, status:'seated', type:'dining',
+      tags:[{icon:'👤',text:'2인'},{icon:'💊',text:'당뇨 식단',cls:'warn'}],
+      menu:'저당 런치 세트 × 2, 허브티 × 2' },
+    { time:'18:00', name:'한동훈', guests:4, status:'confirmed', type:'dining',
+      tags:[{icon:'👤',text:'4인'},{icon:'🍷',text:'와인 페어링'}],
+      menu:'석식 시그니처 × 4, 와인 페어링 × 4' },
+    { time:'20:00', name:'워크인', guests:2, status:'walkin', type:'dining',
+      tags:[{icon:'🚶',text:'워크인'}],
+      menu:'미정 (착석 후 주문)' },
+  ],
+  'pdr5': [
+    { time:'07:30', name:'임수빈', guests:2, status:'done', type:'dining',
+      tags:[{icon:'👤',text:'2인'}],
+      menu:'조식 세트 B × 2' },
+    { time:'19:00', name:'오재현', guests:6, status:'confirmed', type:'dining',
+      tags:[{icon:'👤',text:'6인'},{icon:'🎉',text:'팀 회식',cls:'special'},{icon:'🚨',text:'견과류 알레르기',cls:'warn'}],
+      menu:'한우 OMAKASE × 6, 사케 세트 × 2' },
+  ],
+  'teppan': [
+    { time:'11:00', name:'배성준', guests:4, status:'seated', type:'dining',
+      tags:[{icon:'👤',text:'4인'}],
+      menu:'철판 런치 코스 × 4' },
+    { time:'17:30', name:'권나영', guests:2, status:'confirmed', type:'dining',
+      tags:[{icon:'👤',text:'2인'},{icon:'💍',text:'프로포즈',cls:'special'}],
+      menu:'철판 갈라 디너 × 2, 샴페인 서비스' },
+    { time:'20:00', name:'문정훈', guests:3, status:'confirmed', type:'dining',
+      tags:[{icon:'👤',text:'3인'}],
+      menu:'철판 A5 와규 코스 × 3, 와인 × 1' },
+  ],
+  'bbq-a': [
+    { time:'12:00', name:'홍길동', guests:4, status:'confirmed', type:'bbq',
+      tags:[{icon:'🏠',text:'302호'},{icon:'👤',text:'4인'},{icon:'🎂',text:'생일',cls:'special'}],
+      menu:'프리미엄 BBQ 세트 A × 2, 추가 소고기 200g × 1' },
+    { time:'14:00', name:'이진아', guests:2, status:'done', type:'bbq',
+      tags:[{icon:'🏠',text:'215호'},{icon:'👤',text:'2인'}],
+      menu:'기본 BBQ 세트 × 1' },
+    { time:'17:30', name:'박서연', guests:5, status:'confirmed', type:'bbq',
+      tags:[{icon:'🏠',text:'401호'},{icon:'👤',text:'5인'},{icon:'🚨',text:'돼지고기 알레르기',cls:'warn'}],
+      menu:'소고기 스페셜 BBQ × 2, 해산물 BBQ × 1' },
+    { time:'19:00', name:'정민수', guests:3, status:'seated', type:'bbq',
+      tags:[{icon:'🏠',text:'118호'},{icon:'👤',text:'3인'}],
+      menu:'프리미엄 BBQ 세트 B × 1, 추가 옥수수 × 3' },
+    { time:'20:30', name:'최수진', guests:2, status:'waiting', type:'bbq',
+      tags:[{icon:'🏠',text:'505호'},{icon:'👤',text:'2인'}],
+      menu:'기본 BBQ 세트 × 1, 해산물 추가 × 1' },
+  ],
+  'bbq-b': [
+    { time:'13:00', name:'김태양', guests:4, status:'seated', type:'bbq',
+      tags:[{icon:'🏠',text:'203호'},{icon:'👤',text:'4인'}],
+      menu:'가족 BBQ 패키지 × 1' },
+    { time:'18:00', name:'유나영', guests:6, status:'confirmed', type:'bbq',
+      tags:[{icon:'🏠',text:'612호'},{icon:'👤',text:'6인'},{icon:'🎊',text:'가족 행사',cls:'special'}],
+      menu:'프리미엄 BBQ 세트 A × 3, 추가 해산물 × 2' },
+    { time:'20:00', name:'조현우', guests:2, status:'waiting', type:'bbq',
+      tags:[{icon:'🏠',text:'310호'},{icon:'👤',text:'2인'},{icon:'🌿',text:'채식 BBQ',cls:'info'}],
+      menu:'채식 BBQ 세트 × 1' },
+  ],
+  'bbq-c': [
+    { time:'16:00', name:'나은혜', guests:4, status:'confirmed', type:'bbq',
+      tags:[{icon:'🏠',text:'102호'},{icon:'👤',text:'4인'}],
+      menu:'기본 BBQ 세트 × 2' },
+    { time:'19:30', name:'심재호', guests:3, status:'waiting', type:'bbq',
+      tags:[{icon:'🏠',text:'208호'},{icon:'👤',text:'3인'}],
+      menu:'프리미엄 BBQ 세트 A × 1, 소고기 추가 × 1' },
+  ],
+  'bbq-d': [
+    { time:'11:30', name:'황보람', guests:2, status:'done', type:'bbq',
+      tags:[{icon:'🏠',text:'504호'},{icon:'👤',text:'2인'}],
+      menu:'기본 BBQ 세트 × 1' },
+    { time:'14:30', name:'류성민', guests:5, status:'seated', type:'bbq',
+      tags:[{icon:'🏠',text:'301호'},{icon:'👤',text:'5인'},{icon:'🎉',text:'돌잔치',cls:'special'}],
+      menu:'프리미엄 BBQ 세트 B × 2, 케이크 서비스' },
+    { time:'17:00', name:'강지현', guests:3, status:'confirmed', type:'bbq',
+      tags:[{icon:'🏠',text:'407호'},{icon:'👤',text:'3인'}],
+      menu:'소고기 스페셜 BBQ × 1, 추가 채소 × 1' },
+    { time:'20:00', name:'백승호', guests:4, status:'waiting', type:'bbq',
+      tags:[{icon:'🏠',text:'110호'},{icon:'👤',text:'4인'},{icon:'🚨',text:'유제품 알레르기',cls:'warn'}],
+      menu:'BBQ 세트 × 2 (유제품 제외 확인)' },
+  ]
+};
+
+const STATUS_MAP = {
+  confirmed: { label:'예약확정', cls:'s-confirmed' },
+  seated:    { label:'착석중',   cls:'s-seated' },
+  done:      { label:'완료',     cls:'s-done' },
+  walkin:    { label:'워크인',   cls:'s-walkin' },
+  waiting:   { label:'준비대기', cls:'s-waiting' },
+  delivery:  { label:'배달중',   cls:'s-delivery' },
+};
+
+let currentView = 'day';
+let currentTable = null;
+let currentType = null;
+
+// ─── CLOCK ───
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent = n.toLocaleTimeString('ko-KR');
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ─── DATE INIT ───
+const today = new Date();
+const todayStr = today.toISOString().split('T')[0];
+document.getElementById('date-pick').value = todayStr;
+document.getElementById('date-display').textContent =
+  today.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+
+function onDateChange() {
+  const d = new Date(document.getElementById('date-pick').value);
+  document.getElementById('date-display').textContent =
+    d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  if (currentTable) renderCurrentView();
+}
+
+// ─── VIEW SWITCH ───
+function switchView(v) {
+  currentView = v;
+  ['day','week','month'].forEach(m => {
+    document.getElementById('view-'+m).style.display = m===v ? 'block' : 'none';
+    document.getElementById('btn-'+m).classList.toggle('active', m===v);
+  });
+  if (v==='week') renderWeek();
+  else if (v==='month') renderMonth();
+  else if (currentTable) renderDayList(currentTable);
+}
+
+// ─── TABLE SELECT ───
+function selectTable(type, key, label) {
+  // Deselect all
+  document.querySelectorAll('.tbl-btn').forEach(b => {
+    b.classList.remove('selected','dining-sel','bbq-sel');
+  });
+  // Select clicked
+  event.currentTarget.classList.add('selected', type==='dining' ? 'dining-sel' : 'bbq-sel');
+
+  currentTable = key;
+  currentType = type;
+
+  document.getElementById('rsv-title-text').textContent = '예약현황 — ' + label;
+  const cnt = DATA[key] ? DATA[key].length : 0;
+  const dateVal = document.getElementById('date-pick').value;
+  const d = new Date(dateVal);
+  const ds = d.toLocaleDateString('ko-KR',{month:'long',day:'numeric'});
+  document.getElementById('rsv-sub-text').textContent = ds + ' · 총 ' + cnt + '건';
+  document.getElementById('rsv-filter-row').style.display = 'flex';
+
+  if (currentView === 'day') renderDayList(key);
+  else if (currentView === 'week') renderWeek();
+  else renderMonth();
+}
+
+// ─── DAY LIST ───
+function renderDayList(key) {
+  const list = DATA[key] || [];
+  const container = document.getElementById('day-list');
+  const empty = document.getElementById('empty-state');
+
+  if (!list.length) {
+    empty.style.display = 'flex';
+    container.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  container.style.display = 'flex';
+
+  container.innerHTML = list.map(r => {
+    const st = STATUS_MAP[r.status] || {label:r.status, cls:''};
+    const tags = (r.tags||[]).map(t =>
+      `<span class="rc-tag ${t.cls||''}">${t.icon} ${t.text}</span>`
+    ).join('');
+    return `
+      <div class="rsv-card ${r.type}-card ${r.status==='done'?'status-done':''}" >
+        <div class="rc-top">
+          <span class="rc-time">${r.time}</span>
+          <span class="rc-status ${st.cls}">${st.label}</span>
+        </div>
+        <div class="rc-name">👤 ${r.name}</div>
+        <div class="rc-meta">${tags}</div>
+        ${r.menu ? `<div class="rc-menu"><div class="rc-menu-label">📋 예약 메뉴</div>${r.menu}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderCurrentView() {
+  if (currentView === 'day' && currentTable) renderDayList(currentTable);
+}
+
+// ─── FILTER ───
+function toggleFilter(btn, val) {
+  document.querySelectorAll('.rsv-filter-chip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+// ─── WEEK VIEW ───
+// 주간 슬롯별 다이닝 예약 매핑 (시작 시간 기준)
+const SLOT_DINING = {
+  '06–09': ['pdr1','pdr2','pdr3','pdr4','pdr5','teppan'],
+  '10–13': ['pdr1','pdr2','pdr3','pdr4','pdr5','teppan'],
+  '14–17': ['pdr3','pdr4','pdr5','teppan'],
+  '18–21': ['pdr1','pdr2','pdr4','pdr5','teppan'],
+  '21–23': ['pdr2','pdr4'],
+};
+const SLOT_BBQ = {
+  '06–09': [],
+  '10–13': ['bbq-a','bbq-b','bbq-c','bbq-d'],
+  '14–17': ['bbq-a','bbq-b','bbq-c','bbq-d'],
+  '18–21': ['bbq-a','bbq-b','bbq-c','bbq-d'],
+  '21–23': ['bbq-a','bbq-d'],
+};
+
+function getSlotReservations(slot, type) {
+  const keys = type === 'dining' ? (SLOT_DINING[slot]||[]) : (SLOT_BBQ[slot]||[]);
+  let out = [];
+  keys.forEach(k => { (DATA[k]||[]).forEach(r => out.push({...r, _table: k})); });
+  return out;
+}
+
+let selectedWeekEv = null;
+
+function renderWeek() {
+  const base = new Date(document.getElementById('date-pick').value);
+  const dow = base.getDay();
+  const monday = new Date(base); monday.setDate(base.getDate() - (dow===0?6:dow-1));
+  const todayFull = new Date().toDateString();
+  const slots = ['06–09','10–13','14–17','18–21','21–23'];
+
+  let html = '';
+  // header row
+  html += '<div class="wg-col-head" style="font-size:10px;">시간대</div>';
+  const dayLabels = ['월','화','수','목','금','토','일'];
+  for (let i=0; i<7; i++) {
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    const isT = d.toDateString() === todayFull;
+    html += `<div class="wg-col-head ${isT?'today':''}">${dayLabels[i]} ${d.getDate()}${isT?' ★':''}</div>`;
+  }
+
+  slots.forEach(slot => {
+    html += `<div class="wg-time">${slot}</div>`;
+    for (let i=0; i<7; i++) {
+      const d = new Date(monday); d.setDate(monday.getDate()+i);
+      const isT = d.toDateString() === todayFull;
+      // 오늘은 실제 DATA 사용, 다른 날은 시드 기반
+      let dItems, bItems;
+      if (isT) {
+        dItems = getSlotReservations(slot, 'dining');
+        bItems = getSlotReservations(slot, 'bbq');
+      } else {
+        const seed = d.getDate() + i + slot.length;
+        const dCnt = ((seed*3)%4) + (slot==='18–21'?2:0);
+        const bCnt = ((seed*2)%3);
+        dItems = dCnt>0 ? Array.from({length:dCnt},(_,j)=>({
+          time: slot.split('–')[0]+':'+(j*15<10?'0'+j*15:j*15),
+          name: ['김민준','이수연','박지호','최영우','강민호','윤재원'][j%6],
+          guests: (j%3)+2, status: j===0?'done':'confirmed', type:'dining',
+          tags:[{icon:'👤',text:(j%3+2)+'인'}],
+          menu:'(해당일 메뉴 데이터)', _table:'pdr'+(j%5+1)
+        })) : [];
+        bItems = bCnt>0 ? Array.from({length:bCnt},(_,j)=>({
+          time: slot.split('–')[0]+':'+(j*20<10?'0'+j*20:j*20),
+          name: ['홍길동','이진아','박서연','정민수'][j%4],
+          guests: (j%4)+2, status: j===0?'done':'waiting', type:'bbq',
+          tags:[{icon:'🏠',text:(200+j*101)+'호'},{icon:'👤',text:(j%4+2)+'인'}],
+          menu:'BBQ 세트 × '+(j+1), _table:'bbq-'+['a','b','c','d'][j%4]
+        })) : [];
+      }
+      const warn = (dItems.length + bItems.length) > 7;
+      const evId = `ev-${slot.replace('–','-')}-${i}`;
+      html += `<div class="wg-cell ${isT?'today':''}">
+        ${dItems.length>0?`<div class="wg-event we-d" id="d-${evId}" onclick="showWeekDetail(event,'dining','${slot}',${i},'d-${evId}')">다이닝 ${dItems.length}건</div>`:''}
+        ${bItems.length>0?`<div class="wg-event we-b" id="b-${evId}" onclick="showWeekDetail(event,'bbq','${slot}',${i},'b-${evId}')">BBQ ${bItems.length}건</div>`:''}
+        ${warn?`<div class="wg-event we-warn" style="cursor:default;">⚠️ 병목</div>`:''}
+      </div>`;
+    }
+  });
+
+  document.getElementById('week-grid').innerHTML = html;
+  closeWeekDetail();
+}
+
+function showWeekDetail(e, type, slot, dayIdx, evId) {
+  e.stopPropagation();
+
+  // highlight selected chip
+  if (selectedWeekEv) {
+    const prev = document.getElementById(selectedWeekEv);
+    if (prev) prev.classList.remove('selected-ev');
+  }
+  selectedWeekEv = evId;
+  const chip = document.getElementById(evId);
+  if (chip) chip.classList.add('selected-ev');
+
+  // get data
+  const base = new Date(document.getElementById('date-pick').value);
+  const dow = base.getDay();
+  const monday = new Date(base); monday.setDate(base.getDate() - (dow===0?6:dow-1));
+  const d = new Date(monday); d.setDate(monday.getDate()+dayIdx);
+  const todayFull = new Date().toDateString();
+  const isT = d.toDateString() === todayFull;
+
+  let items;
+  if (isT) {
+    items = getSlotReservations(slot, type);
+  } else {
+    const seed = d.getDate() + dayIdx + slot.length;
+    if (type==='dining') {
+      const cnt = ((seed*3)%4)+(slot==='18–21'?2:0);
+      items = Array.from({length:cnt},(_,j)=>({
+        time: slot.split('–')[0]+':'+(j*15<10?'0'+j*15:j*15),
+        name: ['김민준','이수연','박지호','최영우','강민호','윤재원'][j%6],
+        guests:(j%3)+2, status:j===0?'done':'confirmed', type:'dining',
+        tags:[{icon:'👤',text:(j%3+2)+'인'}],
+        menu:'런치 코스 × '+(j%3+1)+', 음료 포함', _table:'PDR '+(j%5+1)
+      }));
+    } else {
+      const cnt = ((seed*2)%3);
+      items = Array.from({length:cnt},(_,j)=>({
+        time: slot.split('–')[0]+':'+(j*20<10?'0'+j*20:j*20),
+        name: ['홍길동','이진아','박서연','정민수'][j%4],
+        guests:(j%4)+2, status:j===0?'done':'waiting', type:'bbq',
+        tags:[{icon:'🏠',text:(200+j*101)+'호'},{icon:'👤',text:(j%4+2)+'인'}],
+        menu:'BBQ 세트 × '+(j+1), _table:'BBQ '+['A','B','C','D'][j%4]+'구역'
+      }));
+    }
+  }
+
+  // header info
+  const dayNames = ['월','화','수','목','금','토','일'];
+  const dateLabel = `${dayNames[dayIdx]} ${d.getDate()}일 · ${slot}`;
+  const isDining = type==='dining';
+
+  document.getElementById('wdh-icon').textContent = isDining ? '🍽' : '🔥';
+  document.getElementById('wdh-title-text').textContent =
+    `${isDining?'다이닝':'BBQ'} 예약 상세 — ${dateLabel}`;
+  const badge = document.getElementById('wdh-badge');
+  badge.textContent = `총 ${items.length}건`;
+  badge.style.background = isDining ? 'var(--dining-bg)' : 'var(--bbq-bg)';
+  badge.style.color = isDining ? 'var(--dining)' : 'var(--bbq)';
+
+  // render cards
+  const STATUS_MAP_LOCAL = {
+    confirmed:{label:'예약확정',cls:'s-confirmed'},
+    seated:{label:'착석중',cls:'s-seated'},
+    done:{label:'완료',cls:'s-done'},
+    walkin:{label:'워크인',cls:'s-walkin'},
+    waiting:{label:'준비대기',cls:'s-waiting'},
+    delivery:{label:'배달중',cls:'s-delivery'},
+  };
+
+  if (!items.length) {
+    document.getElementById('week-detail-list').innerHTML =
+      '<div style="padding:24px;color:var(--text-3);font-size:12px;text-align:center;grid-column:1/-1;">해당 시간대 예약이 없습니다.</div>';
+  } else {
+    document.getElementById('week-detail-list').innerHTML = items.map(r => {
+      const st = STATUS_MAP_LOCAL[r.status]||{label:r.status,cls:''};
+      const tags = (r.tags||[]).map(t=>
+        `<span class="rc-tag ${t.cls||''}">${t.icon} ${t.text}</span>`
+      ).join('');
+      const tableLabel = r._table ? `<span class="rc-tag" style="font-size:10px;">📍 ${r._table}</span>` : '';
+      return `
+        <div class="rsv-card ${r.type}-card ${r.status==='done'?'status-done':''}">
+          <div class="rc-top">
+            <span class="rc-time">${r.time}</span>
+            <span class="rc-status ${st.cls}">${st.label}</span>
+          </div>
+          <div class="rc-name">👤 ${r.name}</div>
+          <div class="rc-meta">${tableLabel}${tags}</div>
+          ${r.menu?`<div class="rc-menu"><div class="rc-menu-label">📋 예약 메뉴</div>${r.menu}</div>`:''}
+        </div>`;
+    }).join('');
+  }
+
+  document.getElementById('week-detail-wrap').classList.add('open');
+  // scroll detail into view
+  setTimeout(()=>{
+    document.getElementById('week-detail-wrap').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }, 50);
+}
+
+function closeWeekDetail() {
+  document.getElementById('week-detail-wrap').classList.remove('open');
+  if (selectedWeekEv) {
+    const prev = document.getElementById(selectedWeekEv);
+    if (prev) prev.classList.remove('selected-ev');
+    selectedWeekEv = null;
+  }
+}
+
+// ─── MONTH VIEW ───
+function renderMonth() {
+  const base = new Date(document.getElementById('date-pick').value);
+  const year = base.getFullYear(), month = base.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const todayFull = new Date().toDateString();
+  const dayNames = ['일','월','화','수','목','금','토'];
+
+  let html = dayNames.map(d=>`<div class="mg-head">${d}</div>`).join('');
+
+  // leading blanks
+  for (let i=0; i<firstDay; i++) {
+    html += `<div class="mg-cell other-month"><div class="mg-day">&nbsp;</div></div>`;
+  }
+
+  for (let day=1; day<=daysInMonth; day++) {
+    const dt = new Date(year, month, day);
+    const isT = dt.toDateString() === todayFull;
+    const seed = day;
+    const dc = ((seed*3)%5)+1;
+    const bc = ((seed*2)%3)+0;
+    const warn = dc+bc > 7;
+    html += `<div class="mg-cell ${isT?'today':''}">
+      <div class="mg-day">${day}</div>
+      <div class="mg-dot-row">
+        ${dc>0?`<span class="mg-dot md-d">D${dc}</span>`:''}
+        ${bc>0?`<span class="mg-dot md-b">B${bc}</span>`:''}
+        ${warn?`<span class="mg-dot md-warn">⚠</span>`:''}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('month-grid').innerHTML = html;
+}
+
+// ─── MODAL ───
+function openAddModal() {
+  const o = document.getElementById('modal-overlay');
+  o.style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modal-overlay').style.display = 'none';
+}
+
+// init month/week data
+renderWeek();
+renderMonth();
+</script>
+</body>
+</html>
